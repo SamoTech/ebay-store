@@ -69,10 +69,37 @@ jobs:
             mode=$(git ls-tree "$head" -- "$file" | cut -d' ' -f1)
             [[ "$mode" == 100644 ]] || exit 7
           done < "$RUNNER_TEMP/generated-paths"
-          git show "$head:README.md" | grep -F '<!-- DEVLENS:START -->' >/dev/null
-          git show "$head:README.md" | grep -F '<!-- DEVLENS:END -->' >/dev/null
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f base="$base" -f head="$branch" -f title="Generated update from run $GITHUB_RUN_ID" -f body="Source $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .number)
-          [[ "$pr" =~ ^[0-9]+$ ]]
+          # Only the marked block may change.
+          python3 - "$parent" "$head" <<'PYTHON'
+          import subprocess,sys
+          def outside(rev):
+              raw=subprocess.check_output(['git','show',rev+':README.md'])
+              start,end=b'<!-- DEVLENS:START -->',b'<!-- DEVLENS:END -->'
+              if raw.count(start)!=1 or raw.count(end)!=1:
+                  raise SystemExit('Invalid DevLens markers')
+              before,body=raw.split(start)
+              if end not in body or not body.split(end)[0].strip():
+                  raise SystemExit('Invalid DevLens content')
+              return before,body.split(end)[1]
+          if outside(sys.argv[1])!=outside(sys.argv[2]):
+              raise SystemExit('Unexpected README changes outside DevLens')
+          PYTHON
+          # A 502 can follow successful creation. Never repeat the POST.
+          if ! pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f base="$base" -f head="$branch" -f title="Generated update from run $GITHUB_RUN_ID" -f body="Source $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .number); then
+            pr=''
+            for delay in 2 5 10; do
+              sleep "$delay"
+              if ! matches=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base="$base" -f head="$GITHUB_REPOSITORY_OWNER:$branch"); then
+                continue
+              fi
+              pr=$(jq -r --arg h "$head" --arg p "$parent" --arg b "$base" --arg r "$GITHUB_REPOSITORY" --arg f "$branch" '
+                [.[] | select(.head.sha==$h and .head.ref==$f and .base.sha==$p and .base.ref==$b and
+                  .head.repo.full_name==$r and .base.repo.full_name==$r and .state=="open" and .draft==false)]
+                | if length==1 then .[0].number else empty end' <<<"$matches")
+              [[ "$pr" =~ ^[1-9][0-9]*$ ]] && break
+            done
+          fi
+          [[ "$pr" =~ ^[1-9][0-9]*$ ]] || { echo "No unique matching pull request"; exit 10; }
           echo "Generated PR #$pr"
           # A mergeable PR alone does not prove that CI passed.
           # Never approve, bypass branch rules, or merge an untested revision.
@@ -93,7 +120,7 @@ jobs:
             ' >/dev/null || continue
             gh api "$repo/commits/$head/status?per_page=100" | jq -e --arg h "$head" '
               .sha==$h and .total_count==(.statuses|length) and
-              (.total_count==0 or (.state=="success" and all(.statuses[]; .state=="success")))
+              (.state=="success" and any(.statuses[]; .context=="Vercel") and all(.statuses[]; .state=="success"))
             ' >/dev/null || continue
             gh api -X PUT "$repo/pulls/$pr/merge" -f sha="$head" -f merge_method=merge --jq .merged | grep -qx true
             exit 0
