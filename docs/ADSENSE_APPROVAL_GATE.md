@@ -178,3 +178,12 @@ Production checks:
 The repository, CI, preview, and production gates now pass for the low-value-content remediation. This means the site is internally ready to request an AdSense review; it does **not** guarantee Google's approval.
 
 Before requesting review, verify the AdSense Sites page itself shows the expected site URL, ownership/ad-code verification, and ads.txt status. Google states that the site must be live, crawlable, have sufficient valuable content, and have policy issues resolved before review. citeturn0search0turn0search3turn0search5
+
+## Editorial cohort update — 2026-12-23
+
+- Added Article **#63** (`buying-a-used-tablet-on-ebay`) by Ossama Hashim to `lib/expanded-blog-data.ts`.
+- Included ID `63` in the explicit indexable cohort in `lib/blog-data.ts` (`[31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 61, 63]`, 12 guides total).
+- Updated `__tests__/adsense/editorial-gate.test.ts` to match the 12-article cohort.
+- Kept eBay API fact boundaries intact: no live eBay API credentials were present in the drafting environment, so no fabricated prices or listing snapshots were introduced.
+- Branch: `content/used-tablet-buying-guide`. Production deployment is not yet performed or claimed.
+

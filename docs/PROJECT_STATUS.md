@@ -157,3 +157,12 @@ Repository verification for the current head passed:
 Preview verification passed with HTTP 200 smoke tests, canonical checks, robots/indexability checks, sitemap checks, and confirmation that editorial pages do not contain AdSense or sponsorship blocks.
 
 Production verification remains the only open gate before READY_FOR_REVIEW.
+
+## Content — 2026-12-23
+
+Added Article **#63** (`buying-a-used-tablet-on-ebay`) by Ossama Hashim on branch `content/used-tablet-buying-guide` and promoted it to the explicit indexable editorial cohort (12 indexable guides total: `31–40`, `61`, and `63`).
+
+- Affected files: `lib/expanded-blog-data.ts`, `lib/blog-data.ts`, `__tests__/adsense/editorial-gate.test.ts`, `docs/ADSENSE_APPROVAL_GATE.md`, `docs/PROJECT_STATUS.md`.
+- eBay API note: `lib/ebay-api.ts` uses live Browse API (OAuth client credentials / manual token) with Finding API fallback; no eBay API credentials were set in this environment, so Article #63 contains zero fabricated prices or availability claims.
+- Deployment state: local branch only; not yet merged or deployed to production.
+
