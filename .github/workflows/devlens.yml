@@ -1,6 +1,7 @@
 name: DevLens Health Check
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   schedule:
@@ -8,9 +9,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
-  checks: read
-  statuses: read
 
 jobs:
   devlens:
@@ -25,13 +23,25 @@ jobs:
           branch="generated/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git push origin "HEAD:refs/heads/$branch"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
-      - uses: SamoTech/devlens@main
+      - uses: SamoTech/devlens@1cec8d4f5c8536c6fdaf46193de90ac49767accb
         with:
           readme_branch: ${{ steps.target.outputs.branch }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           groq_api_key: ${{ secrets.GROQ_API_KEY }}
+  publish:
+    if: vars.GENERATED_PR_MODE == 'enabled'
+    needs: devlens
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v4
       - name: Check and propose the generated README
-        if: vars.GENERATED_PR_MODE == 'enabled'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -57,15 +67,18 @@ jobs:
             esac
             case "$file" in *.sh|*.py|*.yml|*.yaml|*.js|*.ts) exit 6 ;; esac
             mode=$(git ls-tree "$head" -- "$file" | cut -d' ' -f1)
-            [[ -z "$mode" || "$mode" == 100644 ]] || exit 7
+            [[ "$mode" == 100644 ]] || exit 7
           done < "$RUNNER_TEMP/generated-paths"
+          git show "$head:README.md" | grep -F '<!-- DEVLENS:START -->' >/dev/null
+          git show "$head:README.md" | grep -F '<!-- DEVLENS:END -->' >/dev/null
           pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f base="$base" -f head="$branch" -f title="Generated update from run $GITHUB_RUN_ID" -f body="Source $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .number)
           [[ "$pr" =~ ^[0-9]+$ ]]
           echo "Generated PR #$pr"
           # A mergeable PR alone does not prove that CI passed.
           # Never approve, bypass branch rules, or merge an untested revision.
           repo="repos/$GITHUB_REPOSITORY"
-          for delay in 5 10 15 20 30 40 60 60; do
+          gh api -X POST "$repo/actions/workflows/ci.yml/dispatches" -f ref="$branch"
+          for delay in 5 10 15 20 30 40 $(printf "60 %.0s" {1..20}); do
             sleep "$delay"
             current=$(gh api "$repo/pulls/$pr")
             jq -e --arg h "$head" --arg b "$base" --arg p "$parent" '
@@ -75,7 +88,7 @@ jobs:
             jq -e '.mergeable==true and .mergeable_state=="clean"' <<<"$current" >/dev/null || continue
             gh api "$repo/commits/$head/check-runs?per_page=100" | jq -e --arg h "$head" '
               .total_count>0 and .total_count==(.check_runs|length) and
-              any(.check_runs[]; .app.slug=="github-actions") and
+              any(.check_runs[]; .app.slug=="github-actions" and .name=="test") and
               all(.check_runs[]; .head_sha==$h and .status=="completed" and .conclusion=="success")
             ' >/dev/null || continue
             gh api "$repo/commits/$head/status?per_page=100" | jq -e --arg h "$head" '
