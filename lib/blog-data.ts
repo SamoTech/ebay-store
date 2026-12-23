@@ -2015,7 +2015,7 @@ export const blogArticles: BlogArticle[] = [
   // Keep them available for internal navigation, but do not expose them as search pages.
   ...expandedBlogArticles.map((article) => ({
     ...article,
-    indexable: (article.id >= 31 && article.id <= 40) || article.id === 61,
+    indexable: (article.id >= 31 && article.id <= 40) || article.id === 61 || article.id === 63,
     content: [...article.content, ...(cornerstoneSupplements[article.id] ?? [])],
   }))
 ];
