@@ -24,7 +24,7 @@
 ## 🏥 Repo Health
 
 <!-- DEVLENS:START -->
-![DevLens Health](https://img.shields.io/badge/DevLens%20Health-55%2F100-yellow?style=flat&logo=github) **Overall health: 55/100** — *Last updated: 2026-12-23*
+![DevLens Health](https://img.shields.io/badge/DevLens%20Health-52%2F100-yellow?style=flat&logo=github) **Overall health: 52/100** — *Last updated: 2026-12-28*
 
 | Dimension | Progress | Score | Weight |
 |---|---|---|---|
@@ -35,7 +35,7 @@
 | ⚙️ **CI/CD Setup** | `██████████` | ![100](https://img.shields.io/badge/100-brightgreen?style=flat-square) | 10% |
 | 🎯 **Issue Response** | `████░░░░░░` | ![40](https://img.shields.io/badge/40-yellow?style=flat-square) | 10% |
 | ⭐ **Community Signal** | `██░░░░░░░░` | ![16](https://img.shields.io/badge/16-red?style=flat-square) | 5% |
-| 🔀 **PR Velocity** | `██████████` | ![100](https://img.shields.io/badge/100-brightgreen?style=flat-square) | 10% |
+| 🔀 **PR Velocity** | `████████░░` | ![75](https://img.shields.io/badge/75-green?style=flat-square) | 10% |
 | 🔐 **Security** | `░░░░░░░░░░` | ![0](https://img.shields.io/badge/0-red?style=flat-square) | 5% |
 <!-- DEVLENS:END -->
 
